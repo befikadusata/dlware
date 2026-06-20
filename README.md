@@ -64,11 +64,11 @@ graph TD
     Queue -->|5. Process Job| Worker[Celery Worker]
     Worker -->|6. Acquire Tenant Redlock| Redis
     Worker -->|7. Get Last Chain State| DB
-    Worker -->|8. Request Signature (SHA-512 Hash)| OpenBao[OpenBao Transit Engine]
+    Worker -->|"8. Request Signature (SHA-512 Hash)"| OpenBao[OpenBao Transit Engine]
     OpenBao -->|9. Return Cryptographic Signature| Worker
     Worker -->|10. Submit Signed Invoice| EIMS[MoR EIMS API]
-    EIMS -->|11. Acknowledge with IRN & QR URL| Worker
-    Worker -->|12. Update Chain & Finalize Status| DB
+    EIMS -->|"11. Acknowledge with IRN & QR URL"| Worker
+    Worker -->|"12. Update Chain & Finalize Status"| DB
     Worker -->|13. Release Tenant Lock| Redis
 ```
 
