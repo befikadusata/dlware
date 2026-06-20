@@ -1,0 +1,113 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: dlware
+      POSTGRES_PASSWORD: dlware
+      POSTGRES_DB: dlware
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dlware"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  openbao:
+    image: openbao/openbao:1.14
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: "dev-only-token"
+      BAO_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    ports:
+      - "8200:8200"
+    cap_add:
+      - IPC_LOCK
+    command: "server -dev -dev-root-token-id=dev-only-token"
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: "postgresql://dlware:dlware@postgres:5432/dlware"
+      REDIS_URL: "redis://redis:6379/0"
+      OPENBAO_URL: "http://openbao:8200"
+      OPENBAO_TOKEN: "dev-only-token"
+      APP_ENV: "development"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      openbao:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+
+  worker:
+    build: .
+    environment:
+      DATABASE_URL: "postgresql://dlware:dlware@postgres:5432/dlware"
+      REDIS_URL: "redis://redis:6379/0"
+      OPENBAO_URL: "http://openbao:8200"
+      OPENBAO_TOKEN: "dev-only-token"
+      APP_ENV: "development"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      openbao:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+    command: celery -A src.celery_app worker --loglevel=info
+
+  beat:
+    build: .
+    environment:
+      DATABASE_URL: "postgresql://dlware:dlware@postgres:5432/dlware"
+      REDIS_URL: "redis://redis:6379/0"
+      APP_ENV: "development"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+    command: celery -A src.celery_app beat --loglevel=info
+
+volumes:
+  postgres_data:
+  redis_data:

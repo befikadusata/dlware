@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+env/
+build/
+dist/
+
+# Credentials & Environment
+.env
+.env.local
+.env.*.local
+*.local
+
+# Node / Next.js (portal)
+portal/node_modules/
+portal/.next/
+portal/out/
+portal/build/
+
+# IDEs & System
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

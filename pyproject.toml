@@ -1,0 +1,35 @@
+[tool.poetry]
+name = "dlware"
+version = "1.0.0"
+description = "EIMS Integration Middleware"
+authors = ["BirrLink Financial Technologies S.C."]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "0.110.0"
+uvicorn = { version = "0.27.1", extras = ["standard"] }
+pydantic = "^2.9.2"
+pydantic-settings = "^2.5.2"
+sqlalchemy = { version = "2.0.25", extras = ["asyncio"] }
+asyncpg = "^0.30.0"
+redis = "5.0.1"
+hvac = "2.0.0"
+httpx = "0.26.0"
+python-jose = { version = "3.3.0", extras = ["cryptography"] }
+python-multipart = "0.0.6"
+alembic = "1.13.1"
+structlog = "24.1.0"
+prometheus-client = "0.19.0"
+celery = "5.3.6"
+jsonschema = "^4.23.0"
+sentry-sdk = { version = "^1.40.0", extras = ["fastapi", "celery", "sqlalchemy", "redis", "httpx"] }
+
+[tool.poetry.group.dev.dependencies]
+pytest = "7.4.3"
+pytest-asyncio = "0.21.1"
+pytest-cov = "6.0.0"
+
+[build-system]
+requires = ["poetry-core>=1.8.0"]
+build-backend = "poetry.core.masonry.api"

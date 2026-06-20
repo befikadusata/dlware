@@ -1,0 +1,83 @@
+name: Dlware CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: dlware
+          POSTGRES_PASSWORD: dlware
+          POSTGRES_DB: dlware
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: [ "6379:6379" ]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install poetry==1.8.3
+      - run: poetry install --with dev --no-interaction --no-ansi --no-root
+        env:
+          DATABASE_URL: "postgresql://dlware:dlware@localhost:5432/dlware"
+          REDIS_URL: "redis://localhost:6379/0"
+          JWT_SECRET: "ci-test-secret"
+      - run: poetry run alembic upgrade head
+        env:
+          DATABASE_URL: "postgresql://dlware:dlware@localhost:5432/dlware"
+          REDIS_URL: "redis://localhost:6379/0"
+          JWT_SECRET: "ci-test-secret"
+      - run: poetry run pytest tests/ -v --cov=src/auth.py --cov=src/error_handler.py --cov=src/validation.py --cov-report=term-missing --cov-fail-under=80
+        env:
+          DATABASE_URL: "postgresql://dlware:dlware@localhost:5432/dlware"
+          REDIS_URL: "redis://localhost:6379/0"
+          JWT_SECRET: "ci-test-secret"
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: portal }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build
+
+  docker-build:
+    needs: [backend-tests, frontend-tests]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}/dlware:latest

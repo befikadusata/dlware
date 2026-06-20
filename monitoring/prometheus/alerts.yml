@@ -1,0 +1,47 @@
+groups:
+  - name: dlware_alerts
+    rules:
+      - alert: EIMSCircuitOpen
+        expr: eims_circuit_breaker_state > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "EIMS circuit breaker is OPEN"
+          description: "Circuit breaker has been open for more than 5 minutes"
+
+      - alert: QueueDepthHigh
+        expr: queue_depth > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Queue depth is high"
+          description: "More than 1000 invoices are queued"
+
+      - alert: ProcessingLatencyHigh
+        expr: histogram_quantile(0.99, sum(rate(invoice_processing_duration_seconds_bucket[5m])) by (le)) > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Invoice processing latency is high"
+          description: "P99 processing time exceeds 30 seconds"
+
+      - alert: EIMSErrorRateHigh
+        expr: (sum(rate(invoice_registered_total{status="error"}[5m])) / clamp_min(sum(rate(invoice_registered_total[5m])), 1)) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "EIMS error rate is high"
+          description: "More than 10% of EIMS calls are failing"
+
+      - alert: LockAcquisitionFailures
+        expr: sum(rate(lock_acquisition_failures_total[5m])) > 0.83
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Lock acquisition failures are high"
+          description: "More than 50 lock failures per minute"

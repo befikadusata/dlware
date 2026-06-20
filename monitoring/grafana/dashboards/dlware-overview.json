@@ -1,0 +1,58 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "panels": [
+    {
+      "title": "Invoice Processing Rate",
+      "type": "graph",
+      "targets": [
+        { "expr": "rate(invoice_registered_total[5m])", "legendFormat": "{{status}}" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+    },
+    {
+      "title": "Processing Latency (p99)",
+      "type": "graph",
+      "targets": [
+        { "expr": "histogram_quantile(0.99, invoice_processing_duration_seconds_bucket)", "legendFormat": "p99" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+    },
+    {
+      "title": "Queue Depth",
+      "type": "graph",
+      "targets": [
+        { "expr": "queue_depth", "legendFormat": "{{tenant}}" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+    },
+    {
+      "title": "Circuit Breaker State",
+      "type": "graph",
+      "targets": [
+        { "expr": "eims_circuit_breaker_state", "legendFormat": "{{tenant}}" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+    },
+    {
+      "title": "EIMS Latency",
+      "type": "graph",
+      "targets": [
+        { "expr": "rate(eims_latency_seconds_sum[5m]) / rate(eims_latency_seconds_count[5m])", "legendFormat": "avg" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
+    },
+    {
+      "title": "Error Rate (%)",
+      "type": "graph",
+      "targets": [
+        { "expr": "rate(invoice_registered_total{status=\"error\"}[5m]) / rate(invoice_registered_total[5m]) * 100", "legendFormat": "error %" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+    }
+  ],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Dlware MVP Observability"
+}
